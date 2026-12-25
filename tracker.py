@@ -36,9 +36,13 @@ class VehicleTracker:
         self._counted: set = set()
 
     # ------------------------------------------------------------------
-    def process(self, tracklets_msg, frame_width: int, frame_height: int) -> list:
+    def process(self, tracklets_msg, frame_width: int, frame_height: int,
+                now: Optional[float] = None) -> list:
         """Process one Tracklets message; return a (possibly empty) list of
         crossing events.
+
+        `now` is the capture time of the frame the tracklets came from
+        (defaults to the current time).
 
         Each event is a dict:
             vehicle_class : str   e.g. "car"
@@ -47,7 +51,8 @@ class VehicleTracker:
             _roi          : (x1, y1, x2, y2) pixel bbox — used by storage.py
         """
         events = []
-        now = time.monotonic()
+        if now is None:
+            now = time.monotonic()
 
         for t in tracklets_msg.tracklets:
             if t.status == dai.Tracklet.TrackingStatus.REMOVED:

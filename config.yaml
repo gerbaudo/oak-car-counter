@@ -40,6 +40,10 @@ blob_change_threshold: 50.0
 blob_min_speed_kmh: 5.0
 blob_max_speed_kmh: 150.0
 blob_standalone_max_speed_kmh: 80.0
+# Both sensors must be clear this long before a new transit can start
+blob_rearm_s: 0.3
+# A sensor triggered this long is a lighting change: reset its background
+blob_stuck_s: 10.0
 
 # Logging verbosity: DEBUG, INFO, WARNING, ERROR
 log_level: INFO

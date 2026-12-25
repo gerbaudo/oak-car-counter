@@ -216,7 +216,10 @@ try:
         check("Direction is 'right'", events[0]["direction"] == "right")
         check("source == 'blob'", events[0]["source"] == "blob")
         check("speed_kmh is positive", events[0]["speed_kmh"] > 0)
-    check("State returns to IDLE after event", bd.state == "IDLE")
+    check("State CLEARING while blob B is still covered", bd.state == "CLEARING")
+    bd.process(blank, now=0.6)
+    bd.process(blank, now=1.0)
+    check("State returns to IDLE once both blobs are clear", bd.state == "IDLE")
 
     # Timeout: A fires but B never fires within timeout
     bd2 = BlobDetector(blob_cfg)

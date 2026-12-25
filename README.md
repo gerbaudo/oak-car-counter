@@ -110,6 +110,8 @@ blob_min_speed_kmh: 5.0           # discard slower transits (noise filter)
 blob_max_speed_kmh: 150.0         # discard implausibly fast transits
 blob_standalone_max_speed_kmh: 80.0  # cap for blob-only events (no YOLO confirmation)
 blob_bg_alpha: 0.02               # background EMA learning rate
+blob_rearm_s: 0.3                 # both sensors must be clear this long before re-arming
+blob_stuck_s: 10.0                # triggered this long = lighting change; reset background
 
 # Logging verbosity: DEBUG, INFO, WARNING, ERROR
 log_level: INFO

@@ -13,6 +13,7 @@ from blob_detector import BlobDetector
 from clip_recorder import ClipRecorder
 from pipeline import VEHICLE_LABELS, build_pipeline
 from storage import Storage
+from timing import capture_time
 from tracker import VehicleTracker, _denorm_roi
 
 _FRAME_W = 640
@@ -88,10 +89,6 @@ def main() -> None:
     except OSError:
         pass
 
-    need_preview = args.display or cfg.get("save_frames", False)
-    if not need_preview:
-        q_preview = None
-
     if args.display:
         cv2.namedWindow(_WIN_NAME, cv2.WINDOW_NORMAL)
         cv2.setMouseCallback(_WIN_NAME, _on_mouse)
@@ -130,13 +127,14 @@ def main() -> None:
             tracklets_msg = q_tracklets.tryGet()
 
             # ----- grab latest preview frame -----
+            # Always read it: the blob detector needs frames even when nothing
+            # is displayed or saved.
             frame = None
-            if q_preview is not None:
-                frame_msg = q_preview.tryGet()
-                if frame_msg is not None:
-                    frame = frame_msg.getCvFrame()
-                    last_frame = frame
-                    clip_recorder.push(frame, now)
+            frame_msg = q_preview.tryGet()
+            if frame_msg is not None:
+                frame = frame_msg.getCvFrame()
+                last_frame = frame
+                clip_recorder.push(frame, now)
 
             if not paused:
                 # ----- YOLO tracker -----
@@ -146,7 +144,8 @@ def main() -> None:
                             track_speeds.pop(t.id, None)
 
                     for event in vehicle_tracker.process(
-                        tracklets_msg, frame_width=_FRAME_W, frame_height=_FRAME_H
+                        tracklets_msg, frame_width=_FRAME_W, frame_height=_FRAME_H,
+                        now=capture_time(tracklets_msg, now),
                     ):
                         event.setdefault("source", "yolo")
                         # Update display immediately so the bounding box shows speed
@@ -184,7 +183,7 @@ def main() -> None:
 
                 # ----- Blob detector -----
                 if frame is not None:
-                    for bevent in blob_detector.process(frame, now):
+                    for bevent in blob_detector.process(frame, capture_time(frame_msg, now)):
                         # Try to match with a pending YOLO event
                         idx = _pending_match_idx(bevent["direction"], pending_yolo)
                         if idx is not None:
@@ -394,7 +393,7 @@ def _draw_blob_circles(frame, blob_detector) -> None:
     blob_a = blob_detector.blob_a
     blob_b = blob_detector.blob_b
 
-    if state == blob_detector.IDLE:
+    if state in (blob_detector.IDLE, blob_detector.CLEARING):
         color_a = color_b = (128, 128, 128)
     elif state == blob_detector.WAITING_B:
         color_a = (0, 165, 255)
